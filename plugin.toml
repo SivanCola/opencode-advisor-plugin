@@ -1,0 +1,7 @@
+id = "opencode-advisor"
+name = "Advisor"
+version = "1.0.0"
+contract = "1.22"
+entry = "init.ts"
+description = "Configure the Advisor reviewer model and behavior"
+capabilities = ["server-rpc"]

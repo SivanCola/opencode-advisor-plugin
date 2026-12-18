@@ -1,0 +1,40 @@
+{
+  "name": "opencode-advisor-plugin",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Second-model advisor/reviewer plugin for OpenCode, inspired by MiniMax Code",
+  "license": "MIT",
+  "author": "SivanCola",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "opencode-advisor",
+    "advisor",
+    "reviewer"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SivanCola/opencode-advisor-plugin.git"
+  },
+  "homepage": "https://github.com/SivanCola/opencode-advisor-plugin#readme",
+  "bugs": {
+    "url": "https://github.com/SivanCola/opencode-advisor-plugin/issues"
+  },
+  "exports": {
+    ".": "./index.ts",
+    "./rpc": "./rpc.ts",
+    "./gui-experimental": "./plugin.toml"
+  },
+  "files": [
+    "index.ts",
+    "rpc.ts",
+    "init.ts",
+    "plugin.toml",
+    "locales",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@opencode/plugin": "^2.6.4"
+  }
+}
