@@ -1,25 +1,27 @@
-# OpenCode Advisor 插件
+# OpenCode Advisor Plugin
 
-参考 [MiniMax Code 的 Advisor 机制](https://code.minimax.io/docs/code/agents/advisor) 实现的 OpenCode V2 插件：
-主模型在关键节点把整段对话交给第二个模型（顾问）审阅，再根据顾问意见继续。最终结果仍由主模型交付。
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-包含服务端部分（工具、钩子、命令、RPC）、桌面端 GUI 设置页（实验性）、以及二者共用的 RPC 契约。
+An OpenCode V2 plugin modeled after [MiniMax Code's Advisor](https://code.minimax.io/docs/code/agents/advisor):
+at key moments the main model hands the whole conversation to a second reviewer model and continues with its advice. The main model still delivers the final result.
 
-## 安装
+It includes a server part (tool, hooks, command, RPC), an experimental desktop GUI settings page, and the shared RPC contract.
 
-从 npm 安装：
+## Install
+
+From npm:
 
 ```sh
 opencode plugin add opencode-advisor-plugin
 ```
 
-从 GitHub 安装：
+From GitHub:
 
 ```sh
 opencode plugin add github:SivanCola/opencode-advisor-plugin
 ```
 
-本地目录安装（在 `opencode.jsonc` 中配置）：
+From a local directory (configure in `opencode.jsonc`):
 
 ```jsonc
 {
@@ -36,104 +38,102 @@ opencode plugin add github:SivanCola/opencode-advisor-plugin
 }
 ```
 
-`model` 也可以留空，安装后在 **Settings → 顾问** 的顾问模型选择器里选择。
+`model` can also be left empty; after installing, pick one in the advisor model selector under **Settings → Advisor**.
 
-## 文件位置
+## Files
 
-- 服务端插件：`index.ts`
-- RPC 契约：`rpc.ts`
-- 桌面端 GUI 部分：`plugin.toml` + `init.ts`
-- 界面文案：`locales/en.json`、`locales/zh.json`
-- 配置：`~/.config/opencode/opencode.jsonc` 的 `plugins` 数组
+- Server part: `index.ts`
+- RPC contract: `rpc.ts`
+- Desktop GUI part: `plugin.toml` + `init.ts`
+- UI strings: `locales/en.json`, `locales/zh.json`
+- Configuration: the `plugins` array in `~/.config/opencode/opencode.jsonc`
 
-## 配置项（`options`）
+## Options
 
-| 字段 | 默认值 | 说明 |
+| Option | Default | Description |
 | --- | --- | --- |
-| `model` | 无 | 顾问模型。支持 `"providerID/modelID"`、`"providerID/modelID#variant"`，或对象 `{ "providerID": "...", "modelID": "...", "variant": "..." }` |
-| `enabled` | `true` | 全局开关；关闭后所有会话都不使用顾问（会话选择保留） |
-| `mode` | `"tool"` | 工作模式：`"tool"` 工具咨询（默认）或 `"proactive"` 主动复盘 |
-| `reviewEverySteps` | `10` | 主动复盘模式下每隔多少步助手步骤审阅一次（1–1000） |
-| `timeoutMs` | `300000` | 单次咨询整体超时（5 分钟） |
-| `maxTranscriptChars` | `300000` | 转发给顾问的对话文本字符预算 |
-| `maxToolResultChars` | `8000` | 单条工具结果截断长度 |
-| `maxReasoningChars` | `3000` | 单段推理内容截断长度 |
-| `showComposerPill` | `true` | 默认是否显示会话输入框底部工具栏的顾问胶囊（可在设置页覆盖） |
+| `model` | none | Advisor model. Supports `"providerID/modelID"`, `"providerID/modelID#variant"`, or an object `{ "providerID": "...", "modelID": "...", "variant": "..." }` |
+| `enabled` | `true` | Global switch. When off, no session uses the advisor; per-session choices are kept and restored when it is turned back on |
+| `mode` | `"tool"` | Working mode: `"tool"` (default) or `"proactive"` |
+| `reviewEverySteps` | `10` | In proactive mode, review every N assistant steps (1–1000) |
+| `timeoutMs` | `300000` | Whole-call timeout in milliseconds (5 minutes) |
+| `maxTranscriptChars` | `300000` | Character budget for the conversation text forwarded to the advisor |
+| `maxToolResultChars` | `8000` | Clip length for one tool result |
+| `maxReasoningChars` | `3000` | Clip length for one reasoning block |
+| `showComposerPill` | `true` | Whether to show the advisor pill in the composer toolbar by default (overridable in settings) |
 
-## 可视化设置页面（OpenCode Desktop）
+## Desktop GUI (OpenCode Desktop)
 
-GUI 部分是实验性桌面插件（contract 1.22，`capabilities = ["server-rpc"]`），提供：
+The GUI part is an experimental desktop plugin (contract 1.22, `capabilities = ["server-rpc"]`). It provides:
 
-- 会话输入框底部工具栏的状态胶囊（`composer.toolbar` 槽位，位于主模型选择器旁）：显示 `顾问 · 短模型名 ⌄` / `顾问已关闭 ⌄`，字体和下拉箭头与左侧主模型选择器一致；点击在输入框上方弹出“选择顾问”浮层（`window.overlay` 槽位自绘，位置在底部输入框上方，点击外部关闭，与 OpenCode 原生模型选择器位置对齐）：顶部提示“建议选更强的模型”和搜索框（可按模型名、提供方、ID 过滤），标题栏右上角有启用/关闭当前会话顾问的开关和齿轮设置按钮（原“无”选项改为该开关），并置顶“当前顾问”分组（带当前推理强度后缀），下面按提供方分组列出 OpenCode 模型目录并滚动选择；当前项带 `✓` 高亮。选择模型会通过 RPC `updateSessionSettings` 设置当前会话的顾问模型并开启；若模型有可用推理强度，底部显示与 OpenCode 原生模型选择器一致的整行分段切换条（“默认”+各强度档位，≤4 个用宿主分段控件，档位更多时用可横向滚动的分段按钮），选择后保存 `providerID/modelID#variant`；选择“无”则关闭当前会话的顾问（只影响当前会话，不修改全局设置）；标题栏右上角有齿轮图标按钮，点击打开设置页。胶囊通过 RPC `getSessionSettings` 读取当前会话的有效状态（含 `/advisor` 会话级覆盖）；
-- 设置页“界面入口”分组可开关 **显示输入框状态胶囊**（需要点“保存”生效）；
-- 设置里的 **Advisor** 页面（参考 OpenCode「偏好设置」的单列表扁平布局，去掉分组标题和多张卡片；每行左侧标题+说明、右侧控件统一右对齐）：启用开关、工作模式、复盘间隔、顾问模型、推理强度、输入框状态胶囊、超时、文本预算、当前生效状态，以及保存 / 恢复默认 / 重新加载；
-  - 顾问模型选择器使用弹出层（Popover）实现：顶部带搜索框，可按模型名、提供方或 `providerID/modelID` 过滤；选项直接读取 OpenCode 的模型目录（`Models.List()`），显示 `模型名 · 提供方`，首项为“跟随 opencode.jsonc 默认模型”；
-  - 推理强度选项读取 `/api/model` 中该模型支持的 `variants`（如 `high`、`max`），切换模型时重置为模型默认；
-  - “当前生效设置”与模型说明中的模型使用可读名称显示（如 `GPT-6.3 Astra · ChatGPT #high`），不再展示冗长的 `providerID/modelID` 路径；
-- 命令面板项 **Advisor: Open settings**（打开设置页）；
-- 设置搜索项（Advisor / Advisor model / timeout / transcript budget）。
+- A status pill in the session composer's bottom toolbar (`composer.toolbar` slot, next to the main model selector): shows `Advisor · short model name ⌄` / `Advisor off ⌄`, using the same font and chevron as the main model selector. Clicking it opens a "Choose advisor" overlay above the composer (`window.overlay` slot, positioned like OpenCode's native model picker, closes on outside click): header hint "A stronger model is recommended" and a search box (filters by model name, provider, or ID); the top-right corner has a switch to enable/disable the advisor for the current session and a gear settings button; a pinned "Current advisor" group (with its reasoning effort suffix) is followed by the OpenCode model catalog grouped by provider in a scrollable list, with a `✓` highlight on the current item. Selecting a model sets and enables the session's advisor model through the `updateSessionSettings` RPC. If the model exposes reasoning efforts, a full-width segmented bar matching OpenCode's native picker appears at the bottom ("Default" plus each effort; up to 4 uses the host segmented control, more uses a horizontally scrollable segmented row); selecting one saves `providerID/modelID#variant`. Choosing none turns off the advisor for this session only. The gear button in the top-right corner opens the settings page. The pill reads the session's effective state through `getSessionSettings` (including per-session `/advisor` overrides).
+- A **Show composer pill** toggle in the settings page (takes effect after **Save**).
+- An **Advisor** page under Settings with a flat single-list layout modeled after OpenCode's Preferences page (no section headings or multiple cards; title and description on the left, controls right-aligned in one column): Enable Advisor, Working mode, Review interval, Advisor model, Reasoning effort, Composer status pill, Timeout, Transcript limit, Current effective state, and Save / Reset to defaults / Reload.
+  - The advisor model picker is a popover with a top search box (filter by model name, provider, or `providerID/modelID`), reading OpenCode's model catalog (`Models.List()`); the first option is "Use default model" from `opencode.jsonc`.
+  - Reasoning effort options read the model's supported `variants` from `/api/model` (such as `high` or `max`) and reset to model default when the model changes.
+  - The effective state and model descriptions use readable names (for example `GPT-6.3 Astra · ChatGPT #high`) instead of long `providerID/modelID` paths.
+- Command palette entry **Advisor: Open settings**.
+- Settings search entries (Advisor / Advisor model / timeout / transcript budget / mode / reasoning effort).
 
-首次加载需要在 **Settings → Extensions → Plugins** 里确认启用该 GUI 插件；若运行中的桌面端没有立即出现，重启 OpenCode Desktop。
+On first load, confirm and enable the GUI plugin under **Settings → Extensions → Plugins**. If it does not appear immediately in a running desktop app, restart OpenCode Desktop.
 
-界面文案跟随 OpenCode 的界面语言（通过 `I18n.T` 读取 `locales/<locale>.json`）：提供简体中文（`zh`）和英文（`en`），其他语言回退英文；切换语言时页面内容、设置页标题/描述和命令名会更新。新增语言只需在 `locales/` 放入对应 `<locale>.json`。
+UI copy follows OpenCode's interface language (`I18n.T` reading `locales/<locale>.json`): Simplified Chinese (`zh`) and English (`en`) are provided, other languages fall back to English. Switching language refreshes page content, the settings page title/description, and the command name. To add a language, place the matching `<locale>.json` in `locales/`.
 
-设置优先级（与 MiniMax Code 一致）：
+Settings precedence (aligned with MiniMax Code):
 
-1. 全局开关：设置页的“启用顾问”或 `/advisor on|off` 写入全局设置；关闭后所有会话都不使用顾问，各会话的模型/开关选择保留并在重新开启后恢复
-2. 会话级选择：选择顾问里的开关/模型或无、`/advisor session on|off`、`/advisor model`、`/advisor reset`
-3. 设置页面 / RPC 保存的全局设置（存于插件 storage 的 `settings`），未保存时回退到 `opencode.jsonc` 里 `plugins[].options`
+1. Global switch: "Enable Advisor" in settings or `/advisor on|off` writes the global setting; when off no session uses the advisor, and per-session choices are retained and restored when it is turned back on
+2. Session choices: the switch/model/None in "Choose advisor", `/advisor session on|off`, `/advisor model`, `/advisor reset`
+3. Global settings saved by the settings page or RPC (stored under `settings` in plugin storage), falling back to `plugins[].options` in `opencode.jsonc` when unsaved
 
-RPC（`id = "advisor"`）方法：`getSettings`、`updateSettings`、`resetSettings`。HTTP 调用示例：
+RPC (`id = "advisor"`) methods: `getSettings`, `updateSettings`, `resetSettings`, plus `getSessionSettings` and `updateSessionSettings`. HTTP example:
 
 ```sh
 opencode api post /api/rpc/advisor/getSettings -d '{"input":{}}'
 ```
 
-## 工作方式
+## How it works
 
-1. 注册零参数的 `advisor` 工具。
-2. 在 `session` 的 `context` 钩子里注入 `<advisor>` 引导，告诉主模型何时咨询：
-   动手前、卡住时、换方案前、认为任务完成时。
-3. `advisor` 工具执行时：
-   - 用 `session.context` 读取当前会话（用户消息、助手文本/推理、工具调用与结果、之前的顾问建议）；
-   - 将完整对话序列化为 `<transcript>`；
-   - 用 `experimental.generate.text` 调顾问模型（不建会话、不调用工具、不写入主历史，仅计一次独立模型请求）；
-   - 只把顾问的建议作为工具结果返回主模型，不把整段转发内容塞回主上下文；
-   - 超过预算时保留系统提示、第一条用户任务和最近的消息，并加省略标记。
-4. 顾问不可用、超时或被用户打断时返回对应提示，主模型自行继续。
+1. Registers the zero-parameter `advisor` tool.
+2. In the session `context` hook it injects the `<advisor>` guidance telling the main model when to consult: before substantive work, when stuck, before changing approach, and when it believes the task is complete.
+3. When the `advisor` tool runs:
+   - reads the current session with `session.context` (user messages, assistant text/reasoning, tool calls and results, earlier advisor advice)
+   - serializes the conversation as `<transcript>`
+   - calls the advisor model with `experimental.generate.text` (no session, no tools, not added to main history; billed as one independent model request)
+   - returns only the advice as the tool result, never injecting the forwarded transcript back into the main context
+   - when over budget, keeps the system prompt, the first user task, and the most recent messages, with an omission marker
+4. When the advisor is unavailable, times out, or is interrupted, a matching notice is returned and the main model continues on its own judgement.
 
-## 命令
+## Commands
 
-在会话中输入：
+In a session:
 
-- `/advisor`、`/advisor toggle`、`/advisor on`、`/advisor off`：切换/设置**全局**顾问开关（与 MiniMax Code 一致）
-- `/advisor session on|off|status` 或 `/advisor none`：设置当前会话的顾问选择
-- `/advisor model <providerID/modelID>[#variant]`：设置当前会话的顾问模型并开启该会话的顾问
-- `/advisor status`：查看全局开关、会话覆盖与生效状态
-- `/advisor reset`：清除当前会话覆盖，恢复跟随全局默认
+- `/advisor`, `/advisor toggle`, `/advisor on`, `/advisor off`: toggle/set the **global** advisor switch (aligned with MiniMax Code)
+- `/advisor session on|off|status` or `/advisor none`: set the advisor choice for the current session
+- `/advisor model <providerID/modelID>[#variant]`: set the session's advisor model and enable the advisor for that session
+- `/advisor status`: show the global switch, session overrides, and effective state
+- `/advisor reset`: clear the session override and follow global defaults again
 
-每次设置的回复以 `Advisor` 为描述显示在会话中；会话选择持久化在插件 storage 的 `session/<sessionID>`。
+Replies are shown as synthetic messages described as `Advisor`; session choices persist under `session/<sessionID>` in plugin storage.
 
-## 工作模式（对齐 MiniMax Code）
+## Working modes (aligned with MiniMax Code)
 
-- **工具咨询（tool，默认）**：提供 `advisor` 工具，由主模型按 `<advisor>` 引导自行调用。
-- **主动复盘（proactive，Beta）**：不提供 `advisor` 工具；运行时通过 `experimental.step` 钩子每隔 `reviewEverySteps` 个助手步骤自动审阅一次，并把建议（`NO_CONCERNS` 时不打扰）注入当前步骤；在 `experimental.idle` 钩子中，如果自上次复盘后又有新的工具步骤，会在最终交付前再复盘一次，有建议时通过 `session.synthetic` 继续当前执行让主模型修订。
-- 主动复盘使用 MiniMax Code `advisor-review.ts` 的评审 prompt（`NO_CONCERNS` 优先、最多 200 词、最多 6000 字符截断）、`<advisor-review>` 标签与 `REVIEW_PREAMBLE` / `FINAL_REVIEW_PREAMBLE` 引导语。
+- **Tool mode (`tool`, default)**: offers the `advisor` tool; the main model calls it according to the `<advisor>` guidance.
+- **Proactive mode (`proactive`, Beta)**: offers no `advisor` tool. The runtime uses the `experimental.step` hook to review automatically every `reviewEverySteps` assistant steps and injects the advice (silent when the advisor answers `NO_CONCERNS`). In the `experimental.idle` hook, if there are new tool steps since the last review, it reviews once more before final delivery; when there is advice it calls `session.synthetic` to continue the execution so the main model can revise.
+- Proactive reviews reuse MiniMax Code's `advisor-review.ts` review prompt (`NO_CONCERNS` first, at most 200 words, advice truncated at 6000 characters), `<advisor-review>` tags, and `REVIEW_PREAMBLE` / `FINAL_REVIEW_PREAMBLE` preambles.
 
-## 与原版的差异
+## Differences from MiniMax Code
 
-- 工具模式下何时咨询仍由系统提示引导主模型自行决定；主动复盘模式由运行时触发。
-- `generate.text` 只发送文本，因此图片不会原样传给顾问；顾问会被明确告知看不到图片。
-- 按 token 预算截断未复刻，仍使用字符预算 `maxTranscriptChars`。
-- prompt cache 前缀断点、内容审核和完整的流式重试策略未复刻。
+- Tool mode still relies on the system-prompt guidance for when to consult; proactive mode is triggered by the runtime.
+- `generate.text` sends text only, so images are not forwarded to the advisor; the advisor is explicitly told it cannot see images.
+- Token-budget truncation is not replicated; `maxTranscriptChars` remains a character budget.
+- Prompt-cache prefix breakpoints, content moderation, and full streaming retry policies are not replicated.
 
-## 隐私
+## Privacy
 
-每次咨询会把当前会话的整段对话（含用户消息、工具调用与结果、之前的顾问建议）发送给配置的顾问模型及其 provider。
-插件不做敏感信息脱敏；如果会话含敏感内容，请先确认顾问模型由谁提供。
+Each consultation sends the current conversation (user messages, tool calls and results, earlier advisor advice) to the configured advisor model and its provider. The plugin does not redact sensitive information; if a conversation contains sensitive data, check who provides the advisor model first.
 
-## 停用
+## Disable / Uninstall
 
-- 临时停用所有会话：在设置页关闭 **Enable Advisor**，或在 `opencode.jsonc` 的 `options` 里设 `"enabled": false`，或删除/注释 `plugins` 中的该条目。
-- 只关闭桌面设置页：在 **Settings → Extensions → Plugins** 里关掉 GUI 插件的开关，服务端部分继续工作。
-- 彻底移除：删除 `~/.config/opencode/advisor-plugin` 目录并移除配置中的 `plugins` 条目。
+- Disable all sessions temporarily: turn off **Enable Advisor** on the settings page, set `"enabled": false` in `opencode.jsonc` options, or remove/comment the `plugins` entry.
+- Disable only the desktop settings UI: turn off the GUI plugin under **Settings → Extensions → Plugins**; the server part keeps working.
+- Remove completely: delete `~/.config/opencode/advisor-plugin` and remove the `plugins` entry from your config.

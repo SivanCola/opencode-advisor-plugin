@@ -32,7 +32,8 @@
     "plugin.toml",
     "locales",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "README.zh-CN.md"
   ],
   "dependencies": {
     "@opencode/plugin": "^2.6.4"
